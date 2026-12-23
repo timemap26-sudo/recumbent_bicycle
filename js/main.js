@@ -55,7 +55,7 @@ addEventListener('resize', () => world.resize());
 function goHome() {
   runId++; rematch = null; race = null;
   room?.close(); room = null;
-  vision.stop(); snd.setWind(0); tapMode = false;
+  vision.stop(); tapMode = false;
   const here = new URL(location.href);
   if (here.searchParams.has('room')) { here.searchParams.delete('room'); history.replaceState(null, '', here); }
   demo = new Rider({ id: 9, name: '', color: COLORS[0], kind: 'ai', level: 'normal' });
@@ -299,7 +299,6 @@ function tickRace(now, dt) {
       big('過半了', true, 1.5); snd.say(mine.length > 1 ? '過半了，加油' : `過半了，現在第${p}名`);
     } else if (!race.last && left < 100 && left > 0) { race.last = true; big('最後 100 公尺', true, 1.8); snd.say('最後一百公尺，衝刺'); }
   }
-  snd.setWind(Math.max(...mine.map((r) => r.kmh)));
   if (room && now - race.sent > 100) { race.sent = now; room.report(mine[0], riders); }
   mine.forEach((r) => { if (r.finish !== null && !r.told) { r.told = true; snd.fanfare(); if (mine.length === 1) big('完賽！', true, 3); } });
   // 自己(雙人時為兩人)完賽後再滑行兩秒；雙人時最多等後面的人 30 秒
@@ -325,7 +324,6 @@ function updateHud(now) {
 $('quit').addEventListener('click', () => { if (cfg.mode === 'free' && race?.t > 3) finishRace(); else goHome(); });
 
 function finishRace() {
-  snd.setWind(0);
   if (cfg.mode === 'free') $('resTitle').textContent = '騎完了';
   else if (cfg.mode === 'duo') {
     const [a, b] = ranking(riders);

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>躺著騎 — 躺車競速</title>
+<meta name="description" content="躺在地上踩空氣腳踏車，用 iPad 鏡頭偵測雙腳速度的躺車競速遊戲。">
+<meta name="theme-color" content="#12263a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="躺著騎">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<main id="home" class="screen">
+  <div class="home-col">
+    <h1>躺著騎</h1>
+    <p class="lead">躺在地上，腳在空中踩。踩多快，車就跑多快。</p>
+    <nav class="modes">
+      <button data-mode="ai"><b>跟電腦比賽</b><span>三位電腦車手陪你衝</span></button>
+      <button data-mode="duo"><b>雙人同機</b><span>兩個人並排躺，一台 iPad 分割畫面</span></button>
+      <button data-mode="net"><b>連線比賽</b><span>各用各的 iPad，最多 4 人</span></button>
+      <button data-mode="free"><b>自由騎</b><span>沒有終點，一直往前</span></button>
+    </nav>
+    <div class="home-links">
+      <button class="link" id="openHelp">怎麼擺 iPad</button>
+      <button class="link" id="openSettings">設定</button>
+    </div>
+  </div>
+</main>
+
+<section id="setup" class="screen" hidden>
+  <div class="card">
+    <header><button class="back" data-go="home" aria-label="返回">‹</button><h2 id="setupTitle"></h2></header>
+    <div id="netTabs" class="seg" role="group" aria-label="連線方式"><button data-net="host" aria-pressed="true">開房間</button><button data-net="join" aria-pressed="false">加入房間</button></div>
+    <label class="field" id="fName">你的名字<input id="name" maxlength="10" autocomplete="off" placeholder="車手"></label>
+    <div class="field" id="fCode"><label for="code">房間代碼</label><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE"></div>
+    <div class="field" id="fDist"><span>距離</span><div class="seg" id="dist"><button data-v="300">300 m</button><button data-v="500">500 m</button><button data-v="1000">1 km</button><button data-v="2000">2 km</button></div></div>
+    <div class="field" id="fLevel"><span>電腦實力</span><div class="seg" id="level"><button data-v="easy">輕鬆</button><button data-v="normal">普通</button><button data-v="hard">拚命</button></div></div>
+    <div class="field" id="fNeed"><span>總共幾人</span><div class="seg" id="need"><button data-v="2">2 人</button><button data-v="3">3 人</button><button data-v="4">4 人</button></div></div>
+    <p class="error" id="setupError" role="alert"></p>
+    <button class="primary" id="setupGo">下一步</button>
+  </div>
+</section>
+
+<section id="ready" class="screen" hidden>
+  <div class="ready-top">
+    <button class="back" id="readyBack" aria-label="離開">‹</button>
+    <div id="roomBar" hidden><span>房間代碼</span><strong id="roomCode"></strong><button id="share">分享連結</button></div>
+    <button id="flip">切換鏡頭</button>
+  </div>
+  <div class="stage" id="stage">
+    <div class="stage-msg" id="stageMsg"></div>
+  </div>
+  <div id="meters"></div>
+  <p id="readyHint" aria-live="polite"></p>
+  <div class="ready-actions">
+    <button id="useTap" class="link">不用鏡頭，改用手點踏板</button>
+    <button id="hostStart" class="primary" hidden>人到齊了，開始</button>
+  </div>
+</section>
+
+<section id="hud" hidden>
+  <div id="track"><i class="flagend"></i></div>
+  <div id="panels"></div>
+  <div id="pip"></div>
+  <div id="big" aria-live="assertive"></div>
+  <div class="hud-btns"><button id="quit">結束</button></div>
+</section>
+
+<section id="results" class="screen" hidden>
+  <div class="card">
+    <h2 id="resTitle"></h2>
+    <p id="resSub"></p>
+    <ol id="resList"></ol>
+    <p id="resHint"></p>
+    <div class="row"><button class="primary" id="again">再比一次</button><button id="resHome">回首頁</button></div>
+  </div>
+</section>
+
+<div id="tap" hidden></div>
+
+<dialog id="help">
+  <h2>怎麼擺 iPad</h2>
+  <svg viewBox="0 0 640 220" role="img" aria-label="人躺在地上，iPad 立在腳前方約兩公尺的椅子上，鏡頭朝向腿部">
+    <rect y="188" width="640" height="32" fill="#8fbf5a"/><path d="M118 88 420 20v168H150z" fill="#ffc629" opacity=".28"/>
+    <path d="M60 188v-60h56v60M60 150h56" stroke="#12263a" stroke-width="7" fill="none"/><rect x="100" y="62" width="11" height="64" rx="4" fill="#12263a" transform="rotate(-6 105 94)"/>
+    <g stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="22"><path d="M548 168 420 176" stroke="#ff5a36" stroke-width="30"/><path d="M420 174 356 108 296 128" stroke="#27364a"/><path d="M420 174 340 142 268 88" stroke="#3b4f6b"/><path d="M296 128 286 108M268 88 262 68" stroke="#fff"/></g>
+    <circle cx="584" cy="158" r="20" fill="#e8b48c"/><rect x="560" y="174" width="62" height="14" rx="7" fill="#fff"/>
+    <text x="196" y="212" font-size="17" font-weight="700" fill="#12263a">約 2 公尺</text>
+  </svg>
+  <ol>
+    <li>iPad 立在<b>腳前方約 2 公尺</b>的椅子或矮桌上，鏡頭朝向你。</li>
+    <li>頭下墊枕頭，躺著就能看到螢幕。</li>
+    <li>畫面要拍到<b>髖部到腳</b>，最好連上半身也入鏡。擺在身體側面拍也可以。</li>
+    <li>燈打亮一點，褲子和地板顏色不要太像。</li>
+    <li>雙人同機時，兩人並排躺在畫面的左半邊和右半邊。</li>
+  </ol>
+  <p>影像只在這台 iPad 上即時分析，不會錄影或上傳。踩踏前請清空周圍；不舒服就停下來休息。</p>
+  <form method="dialog"><button class="primary">知道了</button></form>
+</dialog>
+
+<dialog id="settings">
+  <h2>設定</h2>
+  <label class="field">踩踏靈敏度 <output id="gainOut"></output><input type="range" id="gain" min="0.6" max="1.8" step="0.1"></label>
+  <p class="note">調高之後，同樣的踩踏速度車會跑得更快。長輩或小朋友可以調高一點。</p>
+  <label class="check"><input type="checkbox" id="sound"> 音效與語音提示</label>
+  <form method="dialog"><button class="primary">完成</button></form>
+</dialog>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

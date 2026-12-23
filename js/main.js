@@ -161,7 +161,7 @@ async function toReady() {
 let aiProgress = 0, lastHint = '';
 function buildMeters() {
   const list = room ? room.players.map((p) => ({ name: p.id === room.me ? `${p.name}（你）` : p.name, color: COLORS[p.id], id: p.id }))
-    : cfg.mode === 'duo' ? [{ name: '左邊車手', color: COLORS[0] }, { name: '右邊車手', color: COLORS[1] }] : [{ name: '你', color: COLORS[0] }];
+    : cfg.mode === 'duo' ? [{ name: '橘車', color: COLORS[0] }, { name: '藍車', color: COLORS[1] }] : [{ name: '你', color: COLORS[0] }];
   $('meters').replaceChildren(...list.map((p) => {
     const el = Object.assign(document.createElement('div'), { className: 'meter' });
     el.style.setProperty('--c', p.color);
@@ -250,7 +250,7 @@ function beginRace() {
   if (screen === 'hud') return;
   const dist = cfg.mode === 'free' ? Infinity : room ? room.dist : cfg.dist;
   if (room) riders = room.players.map((p) => new Rider({ id: p.id, name: p.name, color: COLORS[p.id], kind: p.id === room.me ? 'me' : 'remote' }));
-  else if (cfg.mode === 'duo') riders = [0, 1].map((i) => new Rider({ id: i, name: i ? '右邊車手' : '左邊車手', color: COLORS[i], kind: 'me' }));
+  else if (cfg.mode === 'duo') riders = [0, 1].map((i) => new Rider({ id: i, name: i ? '藍車' : '橘車', color: COLORS[i], kind: 'me' }));
   else {
     const me = new Rider({ id: 0, name: '你', color: COLORS[0], kind: 'me' });
     riders = cfg.mode === 'free' ? [me] : [me, ...AI_NAMES.map((name, i) => new Rider({ id: i + 1, name, color: COLORS[i + 1], kind: 'ai', level: cfg.level }))];

@@ -68,7 +68,6 @@ body.tapping #flip{visibility:hidden}
 body.tapping:not(.duo) #hud~#tap div{justify-content:flex-start;padding-left:var(--pad)}
 #panels{position:absolute;inset:0;display:flex}
 .panel{flex:1;position:relative}
-.panel+.panel{border-left:4px solid var(--ink)}
 .speed{position:absolute;right:24px;bottom:max(20px,env(safe-area-inset-bottom));background:rgba(18,38,58,.82);border-radius:24px;padding:12px 24px 14px;text-align:right;border-bottom:8px solid var(--c)}
 .speed b{font-size:clamp(76px,12vw,140px);line-height:.95;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
 .speed small{font-size:22px;font-weight:700;margin-left:6px}
@@ -78,7 +77,12 @@ body.tapping:not(.duo) #hud~#tap div{justify-content:flex-start;padding-left:var
 .left{position:absolute;right:max(20px,env(safe-area-inset-right));top:max(70px,calc(env(safe-area-inset-top) + 56px));font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;background:rgba(18,38,58,.82);border-radius:14px;padding:6px 16px}
 #pip{position:absolute;left:var(--pad);bottom:max(20px,env(safe-area-inset-bottom));width:clamp(150px,20vw,250px);border-radius:16px;overflow:hidden;background:var(--ink);border:3px solid #fff}
 #pip:empty{display:none}#pip canvas{display:block;width:100%}
-body.duo #pip{width:190px}
+body.duo #pip{left:50%;transform:translateX(-50%);width:clamp(120px,17vw,190px)}
+body.duo .panel:first-child .speed{right:auto;left:var(--pad)}
+body.duo .panel:first-child .left{right:auto;left:calc(var(--pad) + 170px)}
+body.duo .panel:last-child .place{left:auto;right:max(20px,env(safe-area-inset-right))}
+body.duo .panel:last-child .left{right:190px}
+body.duo .speed b{font-size:clamp(56px,9vw,110px)}
 #big{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:min(36vw,340px);font-weight:900;line-height:1;text-shadow:0 8px 0 var(--ink);color:var(--road)}
 #big.words{font-size:clamp(44px,8vw,96px);text-shadow:0 4px 0 var(--ink)}
 

@@ -13,6 +13,7 @@ const ZONES = [
   { sky: '#5fc3e4', haze: '#dff5f2', left: '#e6cf94', right: '#2f9fc0', kind: 'palm', leaf: ['#3e9a52', '#57ad4f', '#2f8a58'] },
   { sky: '#5c6fa8', haze: '#ffb287', left: '#6f7d74', right: '#76847a', kind: 'city', leaf: ['#e9dcc6', '#c9786a', '#8fa3b5', '#d9b36c'] },
 ];
+const LANES = [-4.125, -1.375, 1.375, 4.125]; // 四個車道的中線,一人一道
 const hash = (n) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 const lambert = (color, extra) => new MeshLambertMaterial({ color, ...extra });
 
@@ -204,7 +205,7 @@ function gate(text, bg) {
 export class World {
   constructor(canvas) {
     this.r = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.r.shadowMap.enabled = true; this.r.setScissorTest(true);
+    this.r.shadowMap.enabled = true;
     const s = this.scene = new Scene();
     s.fog = new Fog('#fff', 60, 235);
     this.camera = new PerspectiveCamera(55, 1, 0.1, 900);
@@ -250,8 +251,8 @@ export class World {
     this.startGate = gate('START 出發', '#2f9e6e'); this.finishGate = gate('FINISH 終點', '#ff5a36');
     this.startGate.position.z = -3; s.add(this.startGate, this.finishGate);
     this.signs = Array.from({ length: 4 }, () => { const g = new Group(); s.add(g); return g; });
-    this.scenery = [new Scenery(s), new Scenery(s)];
-    this.bikes = []; this.cams = [{}, {}]; this.quality = 1;
+    this.scenery = new Scenery(s);
+    this.bikes = []; this.quality = 1;
     this.resize();
   }
 
@@ -263,14 +264,13 @@ export class World {
 
   setRiders(riders, dist, mine = []) {
     this.bikes.forEach((b) => b.dispose());
-    const gap = Math.min(2.75, 9 / Math.max(1, riders.length));
-    this.bikes = riders.map((r, i) => {
+        this.bikes = riders.map((r, i) => {
       const b = new Trike(r.color, mine.length === 1 && mine[0] === r ? null : r.name);
-      b.rider = r; b.group.position.x = (i - (riders.length - 1) / 2) * gap; this.scene.add(b.group); return b;
+      b.rider = r; b.group.position.x = LANES[i + (riders.length < 4 ? 1 : 0)]; this.scene.add(b.group); return b;
     });
     this.finishGate.visible = Number.isFinite(dist);
     if (this.finishGate.visible) this.finishGate.position.z = -dist;
-    this.dist = dist; this.cams = [{}, {}];
+    this.dist = dist; this.fov = 52;
   }
 
   placeSigns(d) { // 每 100 公尺一面里程牌
@@ -305,35 +305,36 @@ export class World {
     this.hillMat[1].color.copy(haze).lerp(mix('left'), 0.45).multiplyScalar(0.92);
   }
 
-  /** views: 要跟拍的車手(1 或 2 位,2 位時左右分割) */
-  render(views, t, dt, orbit = false) {
+  /** focus: 要跟拍的車手。兩位時共用一個畫面,鏡頭跟在後面那位,前面的人永遠看得到 */
+  render(focus, t, dt, orbit = false) {
     this.bikes.forEach((b) => b.update(b.rider, t));
-    const n = views.length, w = this.w / n;
-    views.forEach((rider, i) => {
-      const bike = this.bikes.find((b) => b.rider === rider);
-      if (!bike) return;
-      const { x, z } = bike.group.position, cam = this.camera, st = this.cams[i];
-      const speed = Math.min(1, rider.kmh / 60);
-      st.fov = (st.fov ?? 52) + ((52 + speed * 16) - (st.fov ?? 52)) * Math.min(1, dt * 3);
-      const aspect = w / this.h, far = aspect < 1 ? 1.35 : 1; // 直向或分割畫面時退遠一點
-      if (orbit) {
-        const a = t * 0.12;
-        cam.position.set(x + 2.6 + Math.sin(a) * 0.7, 1.35 + Math.sin(a * 0.7) * 0.25, z - 3.6 * far);
-        cam.lookAt(x + (aspect > 1 ? 1.25 : 0), aspect > 1 ? 0.85 : -0.35, z + 0.4); // 躺車讓到選單旁邊
-      } else {
-        cam.position.set(x + 1.35, 2.15 * far, z + (4.1 - speed * 0.4) * far);
-        cam.lookAt(x + 0.1, 0.85, z - 3.2);
-      }
-      cam.fov = st.fov; cam.aspect = aspect; cam.updateProjectionMatrix();
-      this.follow.position.z = z; this.follow.scale.z = orbit ? -1 : 1; this.follow.updateMatrixWorld();
-      this.road.position.z = -Math.floor(rider.d / this.TILE) * this.TILE - (orbit ? -120 : 150);
-      this.sun.position.set(x - 22, 38, z - 14); this.sun.target.position.set(x, 0, z - 8);
-      this.tint(rider.d); this.placeSigns(rider.d);
-      this.scenery.forEach((s, k) => { s.root.visible = k === i; });
-      this.scenery[i].update(orbit ? rider.d - SLOT * (SLOTS - BACK * 3) : rider.d);
-      this.r.setViewport(i * w, 0, w, this.h); this.r.setScissor(i * w, 0, w, this.h);
-      this.r.render(this.scene, cam);
-    });
+    const mine = this.bikes.filter((b) => focus.includes(b.rider));
+    if (!mine.length) return;
+    const duo = mine.length > 1, cam = this.camera;
+    const rear = mine.reduce((a, b) => (b.rider.d < a.rider.d ? b : a)).rider;
+    const x = mine.reduce((a, b) => a + b.group.position.x, 0) / mine.length;
+    const d = rear.d, z = -d, speed = Math.min(1, rear.kmh / 60);
+    this.fov += (52 + speed * 16 - this.fov) * Math.min(1, dt * 3);
+    const aspect = this.w / this.h, far = (aspect < 1 ? 1.35 : 1) * (duo ? 1.3 : 1); // 直向或雙人時退遠一點
+    if (orbit) {
+      const a = t * 0.12;
+      cam.position.set(x + 2.6 + Math.sin(a) * 0.7, 1.35 + Math.sin(a * 0.7) * 0.25, z - 3.6 * far);
+      cam.lookAt(x + (aspect > 1 ? 1.25 : 0), aspect > 1 ? 0.85 : -0.35, z + 0.4); // 躺車讓到選單旁邊
+    } else {
+      cam.position.set(x + (duo ? 0 : 1.35), 2.15 * far, z + (4.1 - speed * 0.4) * far);
+      cam.lookAt(x + (duo ? 0 : 0.1), 0.85, z - 3.2);
+    }
+    cam.fov = this.fov; cam.aspect = aspect; cam.updateProjectionMatrix();
+    for (const b of this.bikes) if (b.tag) { // 離得遠名牌也看得清楚
+      const k = Math.min(6, Math.max(1, (cam.position.z - b.group.position.z) / 12));
+      b.tag.scale.set(1.68 * k, 0.42 * k, 1); b.tag.position.y = 2.25 + 0.2 * k;
+    }
+    this.follow.position.z = z; this.follow.scale.z = orbit ? -1 : 1;
+    this.road.position.z = -Math.floor(d / this.TILE) * this.TILE - (orbit ? -120 : 150);
+    this.sun.position.set(x - 22, 38, z - 14); this.sun.target.position.set(x, 0, z - 8);
+    this.tint(d); this.placeSigns(d);
+    this.scenery.update(orbit ? d - SLOT * (SLOTS - BACK * 3) : d);
+    this.r.render(this.scene, cam);
     // 跑不動就降解析度
     this.slow = (this.slow ?? 0.016) * 0.97 + dt * 0.03;
     if (this.slow > 0.034 && this.quality > 0.5 && t - (this.lastDrop ?? t - 1.5) > 3) { this.quality -= 0.2; this.lastDrop = t; this.resize(); }
